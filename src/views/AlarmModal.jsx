@@ -95,7 +95,6 @@ function AranabilirSecici({
   onChange,
   liste,
   placeholder,
-  fallbackPlaceholder,
   emptyText,
   hint,
   zorunlu,
@@ -103,6 +102,7 @@ function AranabilirSecici({
   kilitli = false,
   kilitliMesaj = '',
 }) {
+  const guvenliListe = Array.isArray(liste) ? liste : [];
   const [acik, setAcik] = useState(false);
   const [q, setQ] = useState(value || '');
   const [filtrele, setFiltrele] = useState(false);
@@ -111,9 +111,19 @@ function AranabilirSecici({
   const inputRef = useRef(null);
 
   useEffect(() => {
-    setQ(value || '');
-    setFiltrele(false);
+    if (document.activeElement !== inputRef.current) {
+      setQ(value || '');
+      setFiltrele(false);
+    }
   }, [value]);
+
+  useEffect(() => {
+    if (kilitli) {
+      setAcik(false);
+      setQ('');
+      setFiltrele(false);
+    }
+  }, [kilitli]);
 
   useEffect(() => {
     const disariTik = (e) => {
@@ -144,7 +154,7 @@ function AranabilirSecici({
   }
 
   const arama = filtrele ? kucuk(q.trim()) : '';
-  const filtrelenmis = arama ? liste.filter((m) => kucuk(m).includes(arama)) : liste;
+  const filtrelenmis = arama ? guvenliListe.filter((m) => kucuk(m).includes(arama)) : guvenliListe;
 
   const sec = (item) => {
     onChange(item);
@@ -175,7 +185,7 @@ function AranabilirSecici({
             setFiltrele(true);
             setAcik(true);
             setAktifIdx(0);
-            const tam = liste.find((m) => kucuk(m) === kucuk(val.trim()));
+            const tam = guvenliListe.find((m) => kucuk(m) === kucuk(val.trim()));
             onChange(tam || '');
           }}
           onKeyDown={(e) => {
@@ -240,6 +250,24 @@ function AranabilirSecici({
 
       {acik && (
         <div className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-line2 bg-card p-1 shadow-2xl">
+          {!arama && temizlenebilir && !zorunlu && (
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                sec('');
+              }}
+              className={cx(
+                'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                !value
+                  ? 'bg-acc/15 font-semibold text-acctx'
+                  : 'text-mut hover:bg-raise hover:text-tx',
+              )}
+            >
+              <span>Tümü</span>
+              {!value && <Icon n="check" size={14} />}
+            </button>
+          )}
           {filtrelenmis.length > 0 ? (
             filtrelenmis.map((m, idx) => {
               const secili = m === value;
@@ -592,8 +620,8 @@ export default function AlarmModal({ alarm, onClose }) {
     [db.catalog, seciliKat],
   );
   const markaListesi = useMemo(() => {
-    if (canli) return markaItems.length ? markaItems.map((x) => x.name) : null;
-    return MARKALAR[f.kategori] || null;
+    if (canli) return markaItems.map((x) => x.name);
+    return MARKALAR[f.kategori] || [];
   }, [canli, markaItems, f.kategori]);
   const seciliMarka = useMemo(
     () => markaItems.find((x) => x.name === f.marka) || null,
@@ -605,8 +633,8 @@ export default function AlarmModal({ alarm, onClose }) {
     [db.catalog, seciliMarka],
   );
   const modelListesi = useMemo(() => {
-    if (canli) return modelItems.length ? modelItems.map((x) => x.name) : null;
-    return MODELLER[f.kategori]?.[f.marka] || null;
+    if (canli) return modelItems.map((x) => x.name);
+    return MODELLER[f.kategori]?.[f.marka] || [];
   }, [canli, modelItems, f.kategori, f.marka]);
   const seciliModel = useMemo(
     () => modelItems.find((x) => x.name === f.model) || null,
@@ -618,7 +646,7 @@ export default function AlarmModal({ alarm, onClose }) {
     [db.catalog, seciliModel],
   );
   const motorListesi = useMemo(
-    () => (canli && motorItems.length ? motorItems.map((x) => x.name) : null),
+    () => (canli ? motorItems.map((x) => x.name) : []),
     [canli, motorItems],
   );
   const seciliMotor = useMemo(
@@ -631,7 +659,7 @@ export default function AlarmModal({ alarm, onClose }) {
     [db.catalog, seciliMotor],
   );
   const paketListesi = useMemo(
-    () => (canli && paketItems.length ? paketItems.map((x) => x.name) : null),
+    () => (canli ? paketItems.map((x) => x.name) : []),
     [canli, paketItems],
   );
 
@@ -660,17 +688,19 @@ export default function AlarmModal({ alarm, onClose }) {
     if (hedefAdim >= 1) {
       if (!f.ad.trim()) h.push('Alarm adı zorunludur.');
       if (!f.marka.trim()) {
-        h.push(markaListesi ? 'Lütfen listeden bir marka seçin.' : 'Marka zorunludur.');
-        if (!f.model.trim()) {
-        h.push(modelListesi ? `Lütfen ${f.marka} için listeden bir model seçin.` : 'Model / Seri zorunludur.');
-      } else if (modelListesi && !modelListesi.includes(f.model)) {
-        h.push(`Lütfen ${f.marka} için listeden geçerli bir model seçin.`);
-      }
-      } else if (markaListesi && !markaListesi.includes(f.marka)) {
+        h.push(markaListesi.length ? 'Lütfen listeden bir marka seçin.' : 'Marka zorunludur.');
+      } else if (markaListesi.length && !markaListesi.includes(f.marka)) {
         h.push('Lütfen listeden geçerli bir marka seçin.');
       }
-      if (modelListesi && !modelListesi.includes(f.model)) {
-        h.push(`Lütfen ${f.marka} için listeden bir model seçin.`);
+      // Model, Motor ve Paket boş bırakılabilir (= Tümü). Sadece doluysa geçerliliği kontrol edilir.
+      if (f.model.trim() && modelListesi.length && !modelListesi.includes(f.model)) {
+        h.push(`Lütfen ${f.marka} için listeden geçerli bir model seçin.`);
+      }
+      if (motor.trim() && motorListesi.length && !motorListesi.includes(motor)) {
+        h.push('Lütfen listeden geçerli bir motor seçin.');
+      }
+      if (f.paket.trim() && paketListesi.length && !paketListesi.includes(f.paket)) {
+        h.push('Lütfen listeden geçerli bir paket seçin.');
       }
     }
     if (hedefAdim >= 2) {
@@ -850,51 +880,49 @@ export default function AlarmModal({ alarm, onClose }) {
               <AranabilirSecici
                 label="Marka"
                 zorunlu
+                kilitli={!markaListesi.length}
+                kilitliMesaj="Bu kategoride henüz marka eklenmemiş."
                 value={f.marka}
                 onChange={markaDegistir}
                 liste={markaListesi}
                 placeholder="Marka ara veya seç…"
-                fallbackPlaceholder="Örn: BMW, Volkswagen"
                 emptyText="Eşleşen marka yok."
               />
 
               <AranabilirSecici
                 label="Model / Seri"
-                zorunlu
-                kilitli={!f.marka.trim()}
-                kilitliMesaj="Lütfen önce marka seçin."
+                kilitli={!f.marka.trim() || !modelListesi.length}
+                kilitliMesaj={!f.marka.trim() ? 'Lütfen önce marka seçin.' : 'Bu markada model ayrımı yok (Tümü)'}
                 value={f.model}
                 onChange={modelDegistir}
                 liste={modelListesi}
-                placeholder="Model ara veya seç…"
-                fallbackPlaceholder="Örn: 3 Serisi, Passat"
+                placeholder="Tümü"
                 emptyText="Eşleşen model yok."
+                hint={modelListesi.length ? 'Boş bırakılırsa tüm modeller taranır' : undefined}
               />
 
               <AranabilirSecici
                 label="Motor / Seri Kodu"
-                kilitli={!f.model.trim()}
-                kilitliMesaj="Lütfen önce Model / Seri belirtin."
+                kilitli={!f.model.trim() || !motorListesi.length}
+                kilitliMesaj={!f.model.trim() ? 'Tümü (Önce model seçebilirsiniz)' : 'Bu modelde motor ayrımı yok (Tümü)'}
                 value={motor}
                 onChange={motorDegistir}
                 liste={motorListesi}
                 placeholder="Tümü"
-                fallbackPlaceholder="Örn: 320d, 1.5 TSI"
                 emptyText="Eşleşen motor yok."
-                hint={motorListesi ? 'Boş bırakılırsa tüm motorlar taranır' : undefined}
+                hint={motorListesi.length ? 'Boş bırakılırsa tüm motorlar taranır' : undefined}
               />
 
               <AranabilirSecici
                 label="Donanım Paketi"
-                kilitli={!motor.trim()}
-                kilitliMesaj="Lütfen önce motor seçin."
+                kilitli={!motor.trim() || !paketListesi.length}
+                kilitliMesaj={!motor.trim() ? 'Tümü (Önce motor seçebilirsiniz)' : 'Bu motorda paket ayrımı yok (Tümü)'}
                 value={f.paket}
                 onChange={set('paket')}
                 liste={paketListesi}
                 placeholder="Tümü"
-                fallbackPlaceholder="Örn: M Sport, 40th Year"
                 emptyText="Eşleşen paket yok."
-                hint={paketListesi ? 'Boş bırakılırsa tüm paketler taranır' : undefined}
+                hint={paketListesi.length ? 'Boş bırakılırsa tüm paketler taranır' : undefined}
               />
             </div>
           )}
