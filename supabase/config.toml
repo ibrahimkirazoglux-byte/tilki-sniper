@@ -1,0 +1,17 @@
+project_id = "tilki-sniper"
+[auth]
+enable_signup = false           # kapalı devre: dışarıdan kayıt yok
+minimum_password_length = 10
+
+[auth.email]
+enable_signup = false
+
+# Yetki kontrolü fonksiyonların içinde yapılır (yeni publishable/secret anahtarlarla uyumlu).
+[functions.create-dealer]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false
+
+[functions.ingest-listing]
+verify_jwt = false

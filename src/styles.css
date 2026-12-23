@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Neon AI Sniper · Koyu tema ana vitrin */
+:root {
+  --bg: 5 7 11;
+  --card: 12 17 27;
+  --raise: 18 26 40;
+  --tx: 248 250 252;
+  --mut: 148 163 184;
+  --line: rgba(255, 255, 255, .09);
+  --line2: rgba(254, 232, 0, .28);
+  --accent: 254 232 0;
+  --acc: #FEE800;
+  --acctx: 254 232 0;
+  --cyber: 0 240 255;
+  --logo-ic: #F8FAFC;
+  --ok: 0 245 160;
+  --warn: 254 232 0;
+  --bad: 255 77 109;
+  color-scheme: dark;
+}
+
+:root[data-tema='acik'] {
+  --bg: 244 246 250;
+  --card: 255 255 255;
+  --raise: 236 240 246;
+  --tx: 15 23 42;
+  --mut: 71 85 105;
+  --line: rgba(15, 23, 42, .11);
+  --line2: rgba(15, 23, 42, .22);
+  --accent: 254 232 0;
+  --acc: #E5D100;
+  --acctx: 161 98 7;
+  --logo-ic: #FFFFFF;
+  --ok: 4 120 87;
+  --warn: 161 98 7;
+  --bad: 185 28 28;
+  color-scheme: light;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background-color: rgb(var(--bg));
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(254, 232, 0, .11), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 92% 8%, rgba(0, 240, 255, .08), transparent 58%),
+    radial-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+  color: rgb(var(--tx));
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-tema='acik'] body {
+  background-image: none;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 25;
+  background: rgb(var(--bg));
+}
+
+::selection {
+  background: rgba(254, 232, 0, .92);
+  color: #05070B;
+}
+
+/* İnce koyu kaydırma çubuğu */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(254, 232, 0, .55); }
+
+button, a, label, select { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+@layer components {
+  /* 16px: iOS Safari odaklanınca yakınlaştırmasın */
+  .inp {
+    @apply block w-full min-w-0 rounded-lg border border-line bg-bg/80 px-3 text-tx placeholder:text-mut/65 transition-all duration-200;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .inp:hover {
+    border-color: rgba(254, 232, 0, .32);
+  }
+  .inp:focus {
+    border-color: var(--acc);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--acc), 0 0 18px rgba(254, 232, 0, .24);
+  }
+
+  /* Ana #FEE800 neon butonlara otomatik parlama + ışık süpürme (shimmer) */
+  button.bg-acc,
+  a.bg-acc {
+    position: relative;
+    overflow: hidden;
+    color: #05070B !important;
+    font-weight: 700;
+    box-shadow: 0 0 22px rgba(254, 232, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .55);
+    transition: transform .15s ease, box-shadow .22s ease, filter .22s ease;
+  }
+  button.bg-acc::after,
+  a.bg-acc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-115%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+    transition: transform .6s ease;
+    pointer-events: none;
+  }
+  button.bg-acc:hover:not(:disabled),
+  a.bg-acc:hover {
+    box-shadow: 0 0 32px rgba(254, 232, 0, .52), 0 0 8px rgba(254, 232, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .75);
+    filter: brightness(1.04);
+  }
+  button.bg-acc:hover:not(:disabled)::after,
+  a.bg-acc:hover::after {
+    transform: translateX(115%) skewX(-20deg);
+  }
+  button.bg-acc:active:not(:disabled),
+  a.bg-acc:active {
+    transform: scale(.98);
+  }
+
+  /* Kart ve panellerde üst kenar ışıltısı */
+  .ai-card {
+    background: linear-gradient(180deg, rgba(16, 23, 38, .86) 0%, rgba(10, 14, 23, .92) 100%);
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: 0 12px 32px -16px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .07);
+    transition: border-color .22s ease, box-shadow .22s ease;
+  }
+  .ai-card:hover {
+    border-color: rgba(254, 232, 0, .32);
+    box-shadow: 0 14px 36px -14px rgba(0, 0, 0, .85), 0 0 24px -10px rgba(254, 232, 0, .22), inset 0 1px 0 rgba(254, 232, 0, .2);
+  }
+  :root[data-tema='acik'] .ai-card {
+    background: #FFFFFF;
+    border-color: rgba(15, 23, 42, .11);
+    box-shadow: 0 4px 16px -8px rgba(15, 23, 42, .12);
+  }
+}
+
+/* Canlı AI radar nabız efekti */
+.live {
+  box-shadow: 0 0 10px rgba(0, 245, 160, .85);
+  animation: radar-nabiz 2s ease-in-out infinite;
+}
+@keyframes radar-nabiz {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(0, 245, 160, .85), 0 0 0 0 rgba(0, 245, 160, .55);
+  }
+  50% {
+    opacity: .65;
+    box-shadow: 0 0 14px rgba(0, 240, 255, .9), 0 0 0 6px rgba(0, 245, 160, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live { animation: none; }
+  * { transition: none !important; }
+}
+/* Özel Toggle Switch (0.4s akıcı kayış) */
+.tilki-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 48px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #30363d;
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
+  flex-shrink: 0;
+}
+.tilki-switch .tilki-knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  transform: translateX(0);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tilki-switch.on {
+  background: #2ea043;
+  box-shadow: 0 0 14px rgba(46, 160, 67, 0.45);
+}
+.tilki-switch.on .tilki-knob {
+  transform: translateX(22px);
+}
